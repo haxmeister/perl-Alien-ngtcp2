@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/private-libdir
   pull_request:
 
 concurrency:
@@ -287,3 +288,28 @@ jobs:
 
       - name: Test
         run: perl -MConfig -e 'system($Config{make}, "test") == 0 or exit 1'
+
+  fedora:
+    name: Fedora 43 (bundled ngtcp2 and Picotls)
+    runs-on: ubuntu-24.04
+    container: fedora:43
+    env:
+      ALIEN_INSTALL_TYPE: share
+
+    steps:
+      - name: Install Fedora build tools
+        run: |
+          dnf -y install git gcc make cmake pkgconf-pkg-config openssl-devel perl perl-devel perl-App-cpanminus perl-ExtUtils-MakeMaker perl-IPC-Cmd perl-ExtUtils-CBuilder tar gzip
+
+      - uses: actions/checkout@v7
+
+      - name: Install Perl build helpers and dependencies
+        run: |
+          cpanm --notest Alien::Build::MM Alien::cmake3 URI
+          cpanm --notest --installdeps .
+
+      - name: Build and test the bundled pair
+        run: |
+          perl Makefile.PL
+          make
+          make test
